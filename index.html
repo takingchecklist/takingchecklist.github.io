@@ -272,7 +272,8 @@ function listaFeitas() {
     ((c.ev || {}).status || []).forEach((s, i) => { if (s && s !== 'NA') rows.push({d: s, c: c.nome, a: (ex.evidencias[i] || {}).texto || '', t: 'Evidência'}); });
     if (c.org && c.org.feitas > 0 && c.org.ultima) rows.push({d: c.org.ultima, c: c.nome, a: 'Organização (' + c.org.feitas + ' de ' + c.org.n + ')', t: 'Evidência'});
   });
-  return rows;
+  const hoje = isoDia(new Date());   // data futura lançada como executada não conta (ainda não aconteceu)
+  return rows.filter(r => r.d <= hoje);
 }
 function ultimasTarefas() {
   const datas = listaFeitas().map(r => r.d);

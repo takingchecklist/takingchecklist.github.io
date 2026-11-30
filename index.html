@@ -263,11 +263,14 @@ function tarefasSemana() {
   return datas.length ? {data: datas[0], t: por[datas[0]].length, rows: por[datas[0]]} : {data: null, t: 0, rows: []};
 }
 // Últimas tarefas executadas: data mais recente, quantas nesse dia e quantas nos últimos 7 dias
-// Só as tarefas de Execução já executadas, com a data lançada no Excel (Internas e Evidências ficam fora)
+// Todas as tarefas já executadas (Execução, Internas e Evidências) com a data lançada no Excel
 function listaFeitas() {
-  const rows = [];
+  const rows = [], ex = D.extras || {internas: [], evidencias: []};
   D.clinicas.forEach(c => {
     c.status.forEach((s, i) => { if (s && s !== 'NA') rows.push({d: s, c: c.nome, a: (D.atividades[i] || {}).texto || '', t: 'Execução'}); });
+    ((c.int || {}).status || []).forEach((s, i) => { if (s && s !== 'NA') rows.push({d: s, c: c.nome, a: (ex.internas[i] || {}).texto || '', t: 'Interna'}); });
+    ((c.ev || {}).status || []).forEach((s, i) => { if (s && s !== 'NA') rows.push({d: s, c: c.nome, a: (ex.evidencias[i] || {}).texto || '', t: 'Evidência'}); });
+    if (c.org && c.org.feitas > 0 && c.org.ultima) rows.push({d: c.org.ultima, c: c.nome, a: 'Organização (' + c.org.feitas + ' de ' + c.org.n + ')', t: 'Evidência'});
   });
   return rows;
 }
@@ -276,10 +279,10 @@ function ultimasTarefas() {
   if (!datas.length) return null;
   const ult = datas.reduce((m, d) => d > m ? d : m);
   const h = new Date(); h.setDate(h.getDate() - 6); const ini = isoDia(h);
-  // tarefas de Execução previstas no cronograma para essa mesma data
+  // previstas no cronograma para essa mesma data (Execução e Evidências com data prevista; as Internas não têm data no cronograma)
   let prev = 0, feitas = 0;
   const conta = (previsto, status) => (previsto || []).forEach((p, i) => { const s = (status || [])[i]; if (p === ult && s !== 'NA') { prev++; if (s) feitas++; } });
-  D.clinicas.forEach(c => { conta(c.previsto, c.status); });
+  D.clinicas.forEach(c => { conta(c.previsto, c.status); conta((c.ev || {}).previsto, (c.ev || {}).status); });
   return {data: ult, n: datas.filter(d => d === ult).length, sem: datas.filter(d => d >= ini).length, prev, feitas};
 }
 

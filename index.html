@@ -240,11 +240,27 @@ function evolucao() {
   return {ap, conc, real: ap ? conc / ap : 0, prev: tem && ap ? e / ap : null, n: e, data};
 }
 // O esperado reflete a data de hoje: conta as atividades previstas no cronograma até hoje (inclusive).
+// Os 3 tipos (Execução, Internas, Evidências) de uma clínica: [{status, previsto}]
+function gruposC(c) { return [{s: c.status, p: c.previsto}, {s: (c.int || {}).status, p: (c.int || {}).previsto}, {s: (c.ev || {}).status, p: (c.ev || {}).previsto}]; }
 function espN(c) {
-  const cr = c.previsto; if (!cr) return null;
-  const h = isoDia(new Date()); let e = 0;
-  D.atividades.forEach((a, i) => { if (c.status[i] !== 'NA' && cr[i] && cr[i] <= h) e++; });
-  return e;
+  const h = isoDia(new Date()); let e = 0, tem = false;
+  gruposC(c).forEach(g => (g.s || []).forEach((s, i) => {
+    const p = (g.p || [])[i];
+    if (!p) return; tem = true;
+    if (s !== 'NA' && p <= h) e++;
+  }));
+  return tem ? e : null;
+}
+// Percentual de cada clínica (e, por soma, das ondas) com TODAS as tarefas: Execução, Internas, Evidências e Organização.
+// Executada = data lançada até hoje (data futura ainda não aconteceu).
+function contarTodos() {
+  const h = isoDia(new Date());
+  D.clinicas.forEach(c => {
+    let ap = 0, conc = 0;
+    gruposC(c).forEach(g => (g.s || []).forEach(s => { if (s === 'NA') return; ap++; if (s && s <= h) conc++; }));
+    if (c.org) { ap += c.org.n; conc += c.org.feitas; }
+    c.concluidas = conc; c.aplicaveis = ap; c.pct = ap ? conc / ap : 0;
+  });
 }
 function esp(cs) {
   let e = 0, a = 0, tem = false;
@@ -502,6 +518,7 @@ async function carregar(primeira) {
     const novo = await r.json();
     const mudou = !D || novo.gerado_em !== D.gerado_em;
     D = novo;
+    contarTodos();
     if (primeira) {
       $('#cl').innerHTML = D.clinicas.map(c => `<option value="${esc(c.nome)}">`).join('');
     }

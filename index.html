@@ -261,6 +261,11 @@ function contarTodos() {
     if (c.org) { ap += c.org.n; conc += c.org.feitas; }
     c.concluidas = conc; c.aplicaveis = ap; c.pct = ap ? conc / ap : 0;
   });
+  // O fim da onda nunca é antes da última atividade prevista no cronograma de qualquer clínica dela
+  // (vale a data mais tarde entre a coluna Fim da aba Clínicas e o cronograma; todas as clínicas da onda herdam).
+  const ultOnda = {};
+  D.clinicas.forEach(c => gruposC(c).forEach(g => (g.p || []).forEach(p => { const k = c.onda || ''; if (p && (!ultOnda[k] || p > ultOnda[k])) ultOnda[k] = p; })));
+  D.clinicas.forEach(c => { const u = ultOnda[c.onda || '']; if (u && (!c.fim || u > c.fim)) c.fim = u; });
 }
 function esp(cs) {
   let e = 0, a = 0, tem = false;

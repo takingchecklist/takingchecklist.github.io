@@ -95,6 +95,9 @@ body.pdf .pop,body.pdf .nopdf,body.pdf .kpi .s.ver{display:none}
 .pi b{flex:0 0 38%;color:var(--ink)}
 .pi span{color:var(--lbl);flex:1}
 .pi em{font-style:normal;font-size:11px;color:var(--lbl);background:var(--card);border-radius:10px;padding:1px 8px;align-self:center;white-space:nowrap}
+.pi.ph{position:sticky;top:0;background:#fff;font-family:Consolas,monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;padding-top:8px}
+.pi.ph b,.pi.ph span,.pi.ph em{color:var(--lbl);font-weight:700}
+.pi.ph em{background:none;font-size:10.5px;padding:0}
 .blk{padding:22px 42px 26px}
 h3{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
 h3::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--orange)}
@@ -328,7 +331,8 @@ function ultimasTarefas() {
 function popLista(titulo, rows, vazio, semTipo) {
   rows = [...rows].sort((x, y) => x.c.localeCompare(y.c, 'pt-BR') || x.a.localeCompare(y.a, 'pt-BR'));
   const data = rows.length ? rows[0].d : null, n = rows.length;
-  const corpo = rows.map(r => `<div class="pi"><b>${esc(r.c)}</b><span>${esc(r.a)}</span>${semTipo ? '' : `<em>${esc(r.t)}</em>`}</div>`).join('');
+  const cab = rows.length ? `<div class="pi ph"><b>Clínica</b><span>Atividade</span>${semTipo ? '' : '<em>Tipo de atividade</em>'}</div>` : '';
+  const corpo = cab + rows.map(r => `<div class="pi"><b>${esc(r.c)}</b><span>${esc(r.a)}</span>${semTipo ? '' : `<em>${esc(r.t)}</em>`}</div>`).join('');
   let el = document.getElementById('pop'); if (el) el.remove();
   el = document.createElement('div'); el.id = 'pop'; el.className = 'pop';
   el.innerHTML = `<div class="pbox" role="dialog" aria-modal="true" aria-label="${esc(titulo)}"><div class="pt"><b>${esc(titulo)}</b><span>${nf(n)} ${n === 1 ? 'tarefa' : 'tarefas'}${data ? ' em ' + esc(fD(data)) : ''}</span><button type="button" class="px" aria-label="Fechar">×</button></div><div class="pb">${corpo || '<div class="pi">' + esc(vazio) + '</div>'}</div></div>`;

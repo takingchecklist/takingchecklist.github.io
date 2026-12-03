@@ -295,7 +295,7 @@ function tarefasSemana() {
     (por[d] = por[d] || []).push({d, c: c.nome, a: (nomes[i] || {}).texto || '', t: tipo});
   });
   // todas as tarefas que têm data prevista no cronograma: Execução e Evidências (as Internas não têm data no cronograma)
-  D.clinicas.forEach(c => { add(c.previsto, c.status, D.atividades, 'Execução', c); add((c.ev || {}).previsto, (c.ev || {}).status, ex.evidencias, 'Evidência', c); });
+  D.clinicas.forEach(c => { add(c.previsto, c.status, D.atividades, 'Campo', c); add((c.ev || {}).previsto, (c.ev || {}).status, ex.evidencias, 'Evidência', c); });
   const datas = Object.keys(por).sort();
   return datas.length ? {data: datas[0], t: por[datas[0]].length, rows: por[datas[0]]} : {data: null, t: 0, rows: []};
 }
@@ -304,8 +304,8 @@ function tarefasSemana() {
 function listaFeitas() {
   const rows = [], ex = D.extras || {internas: [], evidencias: []};
   D.clinicas.forEach(c => {
-    c.status.forEach((s, i) => { if (s && s !== 'NA') rows.push({d: s, c: c.nome, a: (D.atividades[i] || {}).texto || '', t: 'Execução'}); });
-    ((c.int || {}).status || []).forEach((s, i) => { if (s && s !== 'NA') rows.push({d: s, c: c.nome, a: (ex.internas[i] || {}).texto || '', t: 'Interna'}); });
+    c.status.forEach((s, i) => { if (s && s !== 'NA') rows.push({d: s, c: c.nome, a: (D.atividades[i] || {}).texto || '', t: 'Campo'}); });
+    ((c.int || {}).status || []).forEach((s, i) => { if (s && s !== 'NA') rows.push({d: s, c: c.nome, a: (ex.internas[i] || {}).texto || '', t: 'Interno'}); });
     ((c.ev || {}).status || []).forEach((s, i) => { if (s && s !== 'NA') rows.push({d: s, c: c.nome, a: (ex.evidencias[i] || {}).texto || '', t: 'Evidência'}); });
     if (c.org && c.org.feitas > 0 && c.org.ultima) rows.push({d: c.org.ultima, c: c.nome, a: 'Organização (' + c.org.feitas + ' de ' + c.org.n + ')', t: 'Evidência'});
   });
@@ -468,9 +468,9 @@ function viewC(c) {
   const nInt = cont(gi.status);
   const co = c.org || null, orgFeita = !!co && co.n > 0 && co.feitas >= co.n;
   const nEv = (() => { const b = cont(ge.status); return co && co.n > 0 ? [b[0] + (orgFeita ? 1 : 0), b[1] + 1] : b; })();
-  let titulo = 'Execução', itens;
+  let titulo = 'Campo', itens;
   if (abaC === 'int' && ex.internas.length) {
-    titulo = 'Atividades internas';
+    titulo = 'Interno';
     itens = ex.internas.map((a, i) => linha('', a.texto, gi.previsto && gi.previsto[i], gi.status[i])).join('');
   } else if (abaC === 'ev' && ex.evidencias.length) {
     titulo = 'Evidências';
@@ -490,8 +490,8 @@ function viewC(c) {
   }
   const nEx = cont(c.status);
   const abas = ex.internas.length || ex.evidencias.length
-    ? `<div class="abas"><button type="button" class="aba${abaC === 'exec' ? ' on' : ''}" onclick="setAba('exec')">Execução<b>${nEx[0]}/${nEx[1]}</b></button>`
-      + `<button type="button" class="aba${abaC === 'int' ? ' on' : ''}" onclick="setAba('int')">Atividades internas<b>${nInt[0]}/${nInt[1]}</b></button>`
+    ? `<div class="abas"><button type="button" class="aba${abaC === 'exec' ? ' on' : ''}" onclick="setAba('exec')">Campo<b>${nEx[0]}/${nEx[1]}</b></button>`
+      + `<button type="button" class="aba${abaC === 'int' ? ' on' : ''}" onclick="setAba('int')">Interno<b>${nInt[0]}/${nInt[1]}</b></button>`
       + `<button type="button" class="aba${abaC === 'ev' ? ' on' : ''}" onclick="setAba('ev')">Evidências<b>${nEv[0]}/${nEv[1]}</b></button></div>` : '';
   return `<section class="blk"><a class="back" href="#/">← Visão geral</a>
   <div class="ch"><div class="top"><div><h2>${esc(c.nome)}</h2><div class="meta">${meta}<br>${esc(janela)}</div></div>

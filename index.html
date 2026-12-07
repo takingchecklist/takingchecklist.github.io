@@ -298,8 +298,8 @@ function tarefasSemana() {
     if (!d || s || d < a) return;               // sem data, já executada/N-A ou no passado
     (por[d] = por[d] || []).push({d, c: c.nome, a: (nomes[i] || {}).texto || '', t: tipo});
   });
-  // todas as tarefas que têm data prevista no cronograma: Execução e Evidências (as Internas não têm data no cronograma)
-  D.clinicas.forEach(c => { add(c.previsto, c.status, D.atividades, 'Campo', c); add((c.ev || {}).previsto, (c.ev || {}).status, ex.evidencias, 'Evidência', c); });
+  // todas as tarefas que têm data prevista no cronograma: Campo, Interno e Evidências
+  D.clinicas.forEach(c => { add(c.previsto, c.status, D.atividades, 'Campo', c); add((c.int || {}).previsto, (c.int || {}).status, ex.internas, 'Interno', c); add((c.ev || {}).previsto, (c.ev || {}).status, ex.evidencias, 'Evidência', c); });
   const datas = Object.keys(por).sort();
   return datas.length ? {data: datas[0], t: por[datas[0]].length, rows: por[datas[0]]} : {data: null, t: 0, rows: []};
 }
@@ -321,10 +321,10 @@ function ultimasTarefas() {
   if (!datas.length) return null;
   const ult = datas.reduce((m, d) => d > m ? d : m);
   const h = new Date(); h.setDate(h.getDate() - 6); const ini = isoDia(h);
-  // previstas no cronograma para essa mesma data (Execução e Evidências com data prevista; as Internas não têm data no cronograma)
+  // previstas no cronograma para essa mesma data (Campo, Interno e Evidências com data prevista)
   let prev = 0, feitas = 0;
   const conta = (previsto, status) => (previsto || []).forEach((p, i) => { const s = (status || [])[i]; if (p === ult && s !== 'NA') { prev++; if (s) feitas++; } });
-  D.clinicas.forEach(c => { conta(c.previsto, c.status); conta((c.ev || {}).previsto, (c.ev || {}).status); });
+  D.clinicas.forEach(c => gruposC(c).forEach(g => conta(g.p, g.s)));
   return {data: ult, n: datas.filter(d => d === ult).length, sem: datas.filter(d => d >= ini).length, prev, feitas};
 }
 
@@ -362,16 +362,15 @@ function semanasInfo(o, origem, fimProj) {
   if (!o.inicio || !origem || !fimProj) return null;
   const hoje = isoDia(new Date()), w0 = Math.max(0, Math.floor(diasEntre(origem, o.inicio) / 7)), w1 = Math.floor(diasEntre(origem, fimProj) / 7);
   const real = {};
-  o.cs.forEach(c => {
-    if (!c.previsto) return;
-    D.atividades.forEach((_, i) => {
-      const p = c.previsto[i], st = c.status[i];
+  o.cs.forEach(c => gruposC(c).forEach(g => {
+    (g.p || []).forEach((p, i) => {
+      const st = (g.s || [])[i];
       if (!p || st === 'NA') return;
       const w = Math.max(0, Math.floor(diasEntre(origem, p) / 7));
       (real[w] = real[w] || {t: 0, x: 0}).t++;
       if (st) real[w].x++;
     });
-  });
+  }));
   const blocos = [];
   for (let w = w0; w <= w1; w++) {
     const de = addDias(origem, 7 * w), ate = addDias(origem, 7 * w + 6), r = real[w] || {t: 0, x: 0};

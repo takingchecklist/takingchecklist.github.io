@@ -344,7 +344,7 @@ function popLista(titulo, rows, vazio, semTipo) {
 // Últimas executadas: só as tarefas da data mais recente
 function abrirUltimas() {
   const todas = listaFeitas(), ultima = todas.reduce((m, r) => r.d > m ? r.d : m, '');
-  popLista('Últimas tarefas executadas', todas.filter(r => r.d === ultima), 'Nenhuma tarefa executada ainda.', true);
+  popLista('Últimas tarefas executadas', todas.filter(r => r.d === ultima), 'Nenhuma tarefa executada ainda.');
 }
 // Próximas agendadas: as tarefas da data agendada mais próxima
 function abrirProximas() { popLista('Próximas tarefas agendadas', tarefasSemana().rows, 'Nenhuma tarefa agendada pendente.'); }

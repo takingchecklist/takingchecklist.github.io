@@ -108,6 +108,10 @@ h3::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--or
 .brow:hover,.brow:focus-visible{background:var(--card);outline:0}
 .brow.pend{box-shadow:inset 0 0 0 2px var(--orange)}
 body.pdf .brow.pend{box-shadow:none}
+.lgp{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:16px;padding-top:10px;border-top:1px solid var(--cardln);font-size:11.5px;color:var(--lbl)}
+.lgp span{display:inline-flex;align-items:center;gap:7px}
+.lgp i.bd{width:26px;height:14px;border-radius:4px;box-shadow:inset 0 0 0 2px var(--orange)}
+.lgp i.rd{width:26px;height:8px;border-radius:4px;background:var(--red)}
 .brow.atr .bt:not(.dual) i,.brow.atr .bt.dual i.r{background:var(--red)}
 .brow .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
 .brow .nm small{display:block;font-weight:400;font-size:10.5px;color:var(--lbl);font-family:Consolas,monospace;letter-spacing:.04em}
@@ -456,7 +460,7 @@ function viewG() {
   const cards = os.map((o, i) => `<button type="button" class="onda${filtroOnda === o.nome ? ' on' : ''}" onclick="filtrarOnda(${i})"><div class="t"><b>${esc(o.nome)}</b><span>${P(o.pct)}%</span></div>${barra(o.pct, o.esp)}<div class="s">${o.cs.length} clínicas · ${o.feitas} concluídas · ${o.conc}/${o.ap} atividades${o.esp === null ? '' : ' · esperado hoje ' + P(o.esp) + '%'}</div><div class="pz">${o.inicio ? 'Início das atividades de campo: ' + fD(o.inicio) + ' · ' : ''}${o.prazo ? 'Fim: ' + fD(o.prazo) : 'Fim a definir'}</div></button>`).join('');
   const limpar = filtroOnda ? `<button type="button" class="lnk" onclick="filtrarOnda(${os.findIndex(o => o.nome === filtroOnda)})">ver todas as ondas</button>` : '';
   return kpiG() + `<section class="blk" style="padding-bottom:6px"><h3>Evolução por onda</h3><div class="sub2 nopdf">Clique numa onda para filtrar as clínicas abaixo</div><div class="ondas">${cards}</div></section>`
-    + `<section class="blk"><h3>Evolução por clínica${filtroOnda ? ' · ' + esc(filtroOnda) : ''}${limpar}</h3><div class="sub2">Ordenado por onda e, dentro de cada uma, por ordem alfabética<span class="nopdf"> · clique numa clínica para ver o checklist dela</span>${esp(D.clinicas) === null ? '' : '<span class="lg"><i></i>realizado</span><span class="lg"><i class="e"></i>esperado pelo cronograma</span>'}</div><div class="rank" style="--rows:${Math.ceil(cs.length / 2)}">${rows}</div></section>`;
+    + `<section class="blk"><h3>Evolução por clínica${filtroOnda ? ' · ' + esc(filtroOnda) : ''}${limpar}</h3><div class="sub2">Ordenado por onda e, dentro de cada uma, por ordem alfabética<span class="nopdf"> · clique numa clínica para ver o checklist dela</span>${esp(D.clinicas) === null ? '' : '<span class="lg"><i></i>realizado</span><span class="lg"><i class="e"></i>esperado pelo cronograma</span>'}</div><div class="rank" style="--rows:${Math.ceil(cs.length / 2)}">${rows}</div><div class="lgp nopdf"><span><i class="bd"></i>borda laranja: clínica com atividade prevista para hoje ainda não executada</span><span><i class="rd"></i>barra vermelha: clínica com atividade atrasada (prevista para antes de hoje e não executada)</span></div></section>`;
 }
 
 function porTipo(c) {

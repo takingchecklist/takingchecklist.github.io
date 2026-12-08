@@ -106,6 +106,8 @@ h3::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--or
 .rank{display:grid;grid-auto-flow:column;grid-template-columns:1fr 1fr;grid-template-rows:repeat(var(--rows,16),auto);column-gap:48px}
 .brow{display:grid;grid-template-columns:minmax(120px,170px) 1fr 44px 104px;align-items:center;gap:10px;padding:6px 6px;border-radius:6px;font-size:12.5px;break-inside:avoid;cursor:pointer;text-decoration:none;color:inherit}
 .brow:hover,.brow:focus-visible{background:var(--card);outline:0}
+.brow.pend{box-shadow:inset 0 0 0 2px var(--orange)}
+.brow.atr .bt:not(.dual) i,.brow.atr .bt.dual i.r{background:var(--red)}
 .brow .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
 .brow .nm small{display:block;font-weight:400;font-size:10.5px;color:var(--lbl);font-family:Consolas,monospace;letter-spacing:.04em}
 .bt{height:12px;background:var(--trk);border-radius:6px;overflow:hidden;display:block}
@@ -254,6 +256,17 @@ function espN(c) {
     if (s !== 'NA' && p <= h) e++;
   }));
   return tem ? e : null;
+}
+// Pendência da clínica: atividade prevista para hoje ainda não feita = borda laranja;
+// prevista para antes de hoje e não feita = atrasada (borda laranja + barra vermelha). NA não conta.
+function pendC(c) {
+  const h = isoDia(new Date()); let hj = false, atr = false;
+  gruposC(c).forEach(g => (g.p || []).forEach((p, i) => {
+    const s = (g.s || [])[i];
+    if (!p || p > h || s === 'NA' || (s && s <= h)) return;
+    if (p < h) atr = true; else hj = true;
+  }));
+  return atr ? ' pend atr' : hj ? ' pend' : '';
 }
 // Percentual de cada clínica (e, por soma, das ondas) com TODAS as tarefas: Execução, Internas, Evidências e Organização.
 // Executada = data lançada até hoje (data futura ainda não aconteceu).
@@ -438,7 +451,7 @@ function filtrarOnda(i) {
 function viewG() {
   const os = ondas();
   const cs = [...D.clinicas].filter(c => !filtroOnda || (c.onda || 'Sem onda') === filtroOnda).sort((a, b) => (a.onda || 'zzz').localeCompare(b.onda || 'zzz', 'pt-BR', {numeric: true}) || a.nome.localeCompare(b.nome, 'pt-BR'));
-  const rows = cs.map(c => `<a class="brow" href="#/c/${encodeURIComponent(c.id)}"><span class="nm">${esc(c.nome)}<small>${esc(c.onda || '')}</small></span>${barra(c.pct, espC(c))}<span class="bv">${P(c.pct)}%</span><span class="bx">${c.concluidas}/${c.aplicaveis} atividades</span></a>`).join('');
+  const rows = cs.map(c => `<a class="brow${pendC(c)}" href="#/c/${encodeURIComponent(c.id)}"><span class="nm">${esc(c.nome)}<small>${esc(c.onda || '')}</small></span>${barra(c.pct, espC(c))}<span class="bv">${P(c.pct)}%</span><span class="bx">${c.concluidas}/${c.aplicaveis} atividades</span></a>`).join('');
   const cards = os.map((o, i) => `<button type="button" class="onda${filtroOnda === o.nome ? ' on' : ''}" onclick="filtrarOnda(${i})"><div class="t"><b>${esc(o.nome)}</b><span>${P(o.pct)}%</span></div>${barra(o.pct, o.esp)}<div class="s">${o.cs.length} clínicas · ${o.feitas} concluídas · ${o.conc}/${o.ap} atividades${o.esp === null ? '' : ' · esperado hoje ' + P(o.esp) + '%'}</div><div class="pz">${o.inicio ? 'Início das atividades de campo: ' + fD(o.inicio) + ' · ' : ''}${o.prazo ? 'Fim: ' + fD(o.prazo) : 'Fim a definir'}</div></button>`).join('');
   const limpar = filtroOnda ? `<button type="button" class="lnk" onclick="filtrarOnda(${os.findIndex(o => o.nome === filtroOnda)})">ver todas as ondas</button>` : '';
   return kpiG() + `<section class="blk" style="padding-bottom:6px"><h3>Evolução por onda</h3><div class="sub2 nopdf">Clique numa onda para filtrar as clínicas abaixo</div><div class="ondas">${cards}</div></section>`

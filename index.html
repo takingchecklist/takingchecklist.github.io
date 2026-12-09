@@ -114,6 +114,7 @@ body.pdf .brow.pend{box-shadow:none}
 .lgp i.rd{width:26px;height:8px;border-radius:4px;background:var(--red)}
 .brow.atr .bt:not(.dual) i,.brow.atr .bt.dual i.r{background:var(--red)}
 .brow .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.brow .nm .uf{font-weight:400;color:var(--lbl);font-size:11px;margin-left:6px;font-family:Consolas,monospace;letter-spacing:.04em}
 .brow .nm small{display:block;font-weight:400;font-size:10.5px;color:var(--lbl);font-family:Consolas,monospace;letter-spacing:.04em}
 .bt{height:12px;background:var(--trk);border-radius:6px;overflow:hidden;display:block}
 .bt i{display:block;height:100%;border-radius:6px;background:var(--verde)}
@@ -480,7 +481,7 @@ function filtrarOnda(i) {
 function viewG() {
   const os = ondas();
   const cs = [...D.clinicas].filter(c => !filtroOnda || (c.onda || 'Sem onda') === filtroOnda).sort((a, b) => (a.onda || 'zzz').localeCompare(b.onda || 'zzz', 'pt-BR', {numeric: true}) || a.nome.localeCompare(b.nome, 'pt-BR'));
-  const rows = cs.map(c => `<a class="brow${pendC(c)}" href="#/c/${encodeURIComponent(c.id)}"><span class="nm">${esc(c.nome)}<small>${esc(c.onda || '')}</small></span>${barra(c.pct, espC(c))}<span class="bv">${P(c.pct)}%</span><span class="bx">${c.concluidas}/${c.aplicaveis} atividades</span></a>`).join('');
+  const rows = cs.map(c => `<a class="brow${pendC(c)}" href="#/c/${encodeURIComponent(c.id)}"><span class="nm">${esc(c.nome)}${c.uf ? '<span class="uf">' + esc(c.uf) + '</span>' : ''}<small>${esc(c.onda || '')}</small></span>${barra(c.pct, espC(c))}<span class="bv">${P(c.pct)}%</span><span class="bx">${c.concluidas}/${c.aplicaveis} atividades</span></a>`).join('');
   const cards = os.map((o, i) => `<button type="button" class="onda${filtroOnda === o.nome ? ' on' : ''}" onclick="filtrarOnda(${i})"><div class="t"><b>${esc(o.nome)}</b><span>${P(o.pct)}%</span></div>${barra(o.pct, o.esp)}<div class="s">${o.cs.length} clínicas · ${o.feitas} concluídas · ${o.conc}/${o.ap} atividades${o.esp === null ? '' : ' · esperado hoje ' + P(o.esp) + '%'}</div><div class="pz">${o.inicio ? 'Início das atividades de campo: ' + fD(o.inicio) + ' · ' : ''}${o.prazo ? 'Fim: ' + fD(o.prazo) : 'Fim a definir'}</div></button>`).join('');
   const limpar = filtroOnda ? `<button type="button" class="lnk" onclick="filtrarOnda(${os.findIndex(o => o.nome === filtroOnda)})">ver todas as ondas</button>` : '';
   return kpiG() + `<section class="blk" style="padding-bottom:6px"><h3>Evolução por onda</h3><div class="sub2 nopdf">Clique numa onda para filtrar as clínicas abaixo</div><div class="ondas">${cards}</div></section>`

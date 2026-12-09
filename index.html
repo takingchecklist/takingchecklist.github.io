@@ -305,6 +305,11 @@ function rota() {
   return m ? D.clinicas.find(c => c.id === decodeURIComponent(m[1])) || null : null;
 }
 
+// Eletrodutos e Distribuição dos cabos (e evidências Eletrodutos / Passagem de Cabos) têm pt 1..3; c.partes diz quantas a clínica tem
+function grpParte(t) { return /eletroduto/i.test(t) ? 'eletrodutos' : /distribui|passagem de cabos/i.test(t) ? 'distribuicao' : null; }
+function nPartes(c, t) { const g = grpParte(t); return g ? ((c.partes || {})[g] || 1) : 0; }
+function ptAlem(c, t) { const m = /(?:^|\s)pt\s*(\d+)\s*$/i.exec(t || ''); return !!m && !!grpParte(t) && +m[1] > nPartes(c, t); }
+function rotulo(c, t) { return t && nPartes(c, t) === 1 ? t.replace(/\s*pt\s*1\s*$/i, '') : (t || ''); }
 function pad2(n) { return String(n).padStart(2, '0'); }
 function isoDia(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
 // Próxima data agendada: a menor data prevista de hoje em diante com tarefa ainda não executada, e quantas tarefas caem nela
@@ -314,7 +319,7 @@ function tarefasSemana() {
   const add = (previsto, status, nomes, tipo, c) => (previsto || []).forEach((d, i) => {
     const s = (status || [])[i];
     if (!d || s || d < a) return;               // sem data, já executada/N-A ou no passado
-    (por[d] = por[d] || []).push({d, c: c.nome, a: (nomes[i] || {}).texto || '', t: tipo});
+    (por[d] = por[d] || []).push({d, c: c.nome, a: rotulo(c, (nomes[i] || {}).texto), t: tipo});
   });
   // todas as tarefas que têm data prevista no cronograma: Campo, Interno e Evidências
   D.clinicas.forEach(c => { add(c.previsto, c.status, D.atividades, 'Campo', c); add((c.int || {}).previsto, (c.int || {}).status, ex.internas, 'Interno', c); add((c.ev || {}).previsto, (c.ev || {}).status, ex.evidencias, 'Evidência', c); });
@@ -326,9 +331,9 @@ function tarefasSemana() {
 function listaFeitas() {
   const rows = [], ex = D.extras || {internas: [], evidencias: []};
   D.clinicas.forEach(c => {
-    c.status.forEach((s, i) => { if (s && s !== 'NA') rows.push({d: s, c: c.nome, a: (D.atividades[i] || {}).texto || '', t: 'Campo'}); });
+    c.status.forEach((s, i) => { if (s && s !== 'NA') rows.push({d: s, c: c.nome, a: rotulo(c, (D.atividades[i] || {}).texto), t: 'Campo'}); });
     ((c.int || {}).status || []).forEach((s, i) => { if (s && s !== 'NA') rows.push({d: s, c: c.nome, a: (ex.internas[i] || {}).texto || '', t: 'Interno'}); });
-    ((c.ev || {}).status || []).forEach((s, i) => { if (s && s !== 'NA') rows.push({d: s, c: c.nome, a: (ex.evidencias[i] || {}).texto || '', t: 'Evidência'}); });
+    ((c.ev || {}).status || []).forEach((s, i) => { if (s && s !== 'NA') rows.push({d: s, c: c.nome, a: rotulo(c, (ex.evidencias[i] || {}).texto), t: 'Evidência'}); });
     if (c.org && c.org.feitas > 0 && c.org.ultima) rows.push({d: c.org.ultima, c: c.nome, a: 'Organização (' + c.org.feitas + ' de ' + c.org.n + ')', t: 'Evidência'});
   });
   const hoje = isoDia(new Date());   // data futura lançada como executada não conta (ainda não aconteceu)
@@ -504,11 +509,12 @@ function viewC(c) {
         const k = orgFeita ? 'ok' : 'pd';
         return `<div class="it ${k} sub"><span class="dot"></span><span class="n"></span><span class="tx">${esc(a.texto)}<span class="cnt">${co.feitas}/${co.n}</span></span><span class="pv"></span><span class="dt">${co.ultima ? fD(co.ultima) : 'pendente'}</span></div>`;
       }
-      return linha('', a.texto, ge.previsto && ge.previsto[i], ge.status[i], ' sub');
+      if (ptAlem(c, a.texto)) return '';
+      return linha('', rotulo(c, a.texto), ge.previsto && ge.previsto[i], ge.status[i], ' sub');
     }).join('');
   } else {
     abaC = 'exec';
-    itens = D.atividades.map((a, i) => linha(a.n, a.texto, c.previsto && c.previsto[i], c.status[i])).join('');
+    itens = D.atividades.map((a, i) => ptAlem(c, a.texto) ? '' : linha(a.n, rotulo(c, a.texto), c.previsto && c.previsto[i], c.status[i])).join('');
   }
   const nEx = cont(c.status);
   const abas = ex.internas.length || ex.evidencias.length

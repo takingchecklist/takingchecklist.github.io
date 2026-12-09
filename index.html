@@ -310,6 +310,25 @@ function grpParte(t) { return /eletroduto/i.test(t) ? 'eletrodutos' : /distribui
 function nPartes(c, t) { const g = grpParte(t); return g ? ((c.partes || {})[g] || 1) : 0; }
 function ptAlem(c, t) { const m = /(?:^|\s)pt\s*(\d+)\s*$/i.exec(t || ''); return !!m && !!grpParte(t) && +m[1] > nPartes(c, t); }
 function rotulo(c, t) { return t && nPartes(c, t) === 1 ? t.replace(/\s*pt\s*1\s*$/i, '') : (t || ''); }
+// Para a linha i de uma lista: undefined = não é parte (linha normal); null = parte já mostrada na linha da pt 1 (pular);
+// objeto = linha agrupada {texto, n, f, ok, prev, ult} com as partes que a clínica tem (N/A fica de fora)
+function grupoPartes(c, nomes, prevs, sts, i) {
+  const re = /(?:^|\s)pt\s*(\d+)\s*$/i, t = (nomes[i] || {}).texto || '', m = re.exec(t);
+  if (!m || !grpParte(t)) return undefined;
+  const base = t.replace(/\s*pt\s*\d+\s*$/i, '');
+  const idx = nomes.map((a, j) => j).filter(j => { const tj = (nomes[j] || {}).texto || ''; return re.test(tj) && tj.replace(/\s*pt\s*\d+\s*$/i, '') === base; });
+  if (idx[0] !== i) return null;
+  const h = isoDia(new Date());
+  const partes = idx.filter(j => !ptAlem(c, nomes[j].texto) && (sts || [])[j] !== 'NA');
+  if (!partes.length) return {texto: base, n: 0, f: 0, ok: false, prev: null, ult: null};
+  const feita = j => { const s = (sts || [])[j]; return !!s && s <= h; };
+  const pv = j => (prevs || [])[j] || null;
+  const pend = partes.filter(j => !feita(j)), feitas = partes.filter(feita);
+  const prevs2 = partes.map(pv).filter(Boolean);
+  return {texto: base, n: partes.length, f: feitas.length, ok: !pend.length,
+    prev: pend.length ? (pend.map(pv).find(Boolean) || null) : (prevs2.length ? prevs2.sort().pop() : null),
+    ult: feitas.length ? feitas.map(j => sts[j]).sort().pop() : null};
+}
 function pad2(n) { return String(n).padStart(2, '0'); }
 function isoDia(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
 // Próxima data agendada: a menor data prevista de hoje em diante com tarefa ainda não executada, e quantas tarefas caem nela
@@ -490,6 +509,9 @@ function viewC(c) {
     const k = s === 'NA' ? 'na' : s ? 'ok' : 'pd';
     return `<div class="it ${k}${extra || ''}"><span class="dot"></span><span class="n">${n}</span><span class="tx">${esc(texto)}</span><span class="pv">${prev ? fD(prev) : ''}</span><span class="dt">${s === 'NA' ? 'N/A' : s ? fD(s) : 'pendente'}</span></div>`;
   };
+  // Atividade com partes (pt 1..N), mostrada numa linha só como a Organização: x/N, data prevista = a da próxima
+  // parte ainda não executada (todas feitas: a última prevista), data executada = a execução mais recente
+  const linhaG = (n, g, extra) => `<div class="it ${g.ok ? 'ok' : 'pd'}${extra || ''}"><span class="dot"></span><span class="n">${n}</span><span class="tx">${esc(g.texto)}<span class="cnt">${g.f}/${g.n}</span></span><span class="pv">${g.prev ? fD(g.prev) : ''}</span><span class="dt">${g.ult ? fD(g.ult) : 'pendente'}</span></div>`;
   const cont = sts => { const v = sts.filter(x => x !== 'NA'); return [v.filter(Boolean).length, v.length]; };
   const gi = c.int || {status: [], previsto: null}, ge = c.ev || {status: [], previsto: null};
   const nInt = cont(gi.status);
@@ -509,12 +531,20 @@ function viewC(c) {
         const k = orgFeita ? 'ok' : 'pd';
         return `<div class="it ${k} sub"><span class="dot"></span><span class="n"></span><span class="tx">${esc(a.texto)}<span class="cnt">${co.feitas}/${co.n}</span></span><span class="pv"></span><span class="dt">${co.ultima ? fD(co.ultima) : 'pendente'}</span></div>`;
       }
-      if (ptAlem(c, a.texto)) return '';
-      return linha('', rotulo(c, a.texto), ge.previsto && ge.previsto[i], ge.status[i], ' sub');
+      const g = grupoPartes(c, ex.evidencias, ge.previsto, ge.status, i);
+      if (g === null) return '';
+      if (g) return linhaG('', g, ' sub');
+      return linha('', a.texto, ge.previsto && ge.previsto[i], ge.status[i], ' sub');
     }).join('');
   } else {
     abaC = 'exec';
-    itens = D.atividades.map((a, i) => ptAlem(c, a.texto) ? '' : linha(a.n, rotulo(c, a.texto), c.previsto && c.previsto[i], c.status[i])).join('');
+    let k = 0;   // numeração sequencial (atividades com partes contam como uma linha)
+    itens = D.atividades.map((a, i) => {
+      const g = grupoPartes(c, D.atividades, c.previsto, c.status, i);
+      if (g === null) return '';
+      k++;
+      return g ? linhaG(k, g) : linha(k, a.texto, c.previsto && c.previsto[i], c.status[i]);
+    }).join('');
   }
   const nEx = cont(c.status);
   const abas = ex.internas.length || ex.evidencias.length

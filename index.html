@@ -308,7 +308,7 @@ function rota() {
 
 // Eletrodutos e Distribuição dos cabos (e evidências Eletrodutos / Passagem de Cabos) têm pt 1..3; c.partes diz quantas a clínica tem
 function grpParte(t) { return /eletroduto/i.test(t) ? 'eletrodutos' : /distribui|passagem de cabos/i.test(t) ? 'distribuicao' : /^\s*9\s*·.*tomadas de rede/i.test(t) || /^instala\S* das tomadas de rede\s+pt/i.test(t) ? 'tomadas' : null; }
-function nPartes(c, t) { const g = grpParte(t); return g === 'tomadas' ? 3 : g ? ((c.partes || {})[g] || 1) : 0; }
+function nPartes(c, t) { const g = grpParte(t); return g === 'tomadas' ? 4 : g ? ((c.partes || {})[g] || 1) : 0; }
 function ptAlem(c, t) { const m = /(?:^|\s)pt\s*(\d+)\s*$/i.exec(t || ''); return !!m && !!grpParte(t) && +m[1] > nPartes(c, t); }
 function rotulo(c, t) { return t && nPartes(c, t) === 1 ? t.replace(/\s*pt\s*1\s*$/i, '') : (t || ''); }
 // Para a linha i de uma lista: undefined = não é parte (linha normal); null = parte já mostrada na linha da pt 1 (pular);
